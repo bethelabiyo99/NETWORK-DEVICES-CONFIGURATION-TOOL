@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "Brand": {
+      "title": "Brand",
+      "description": "Networking hardware vendor profile in the NetForge catalog.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "shortName": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "osFamily": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "managementModel": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "licensingModel": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "bestFitEnvironments": { "type": "array", "description": "Up to 10 environment tags" },
+        "categories": { "type": "array", "description": "Up to 5 device categories" },
+        "supportTier": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "websiteUrl": { "type": "string", "minLength": 8, "maxLength": 200 },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "shortName", "osFamily", "managementModel", "licensingModel", "bestFitEnvironments", "categories", "supportTier", "websiteUrl", "summary", "published", "createdAt", "updatedAt"]
+    },
+    "Device": {
+      "title": "Device",
+      "description": "Hardware device profile (Access Point, Router, or Switch) with specs and media metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brandId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brandName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "model": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "sku": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["access-point", "router", "switch"] },
+        "tier": { "type": "string", "enum": ["Branch", "Campus", "Enterprise", "Industrial", "ISP-Edge"] },
+        "formFactor": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "interfacesSummary": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "portCount": { "type": "number" },
+        "poeStandard": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "poeBudgetWatts": { "type": "number" },
+        "throughputGbps": { "type": "number" },
+        "uplinkSpec": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "wifiStandard": { "type": "string", "maxLength": 80 },
+        "channelWidthNotes": { "type": "string", "maxLength": 240 },
+        "maxClients": { "type": "number" },
+        "coverageSqFt": { "type": "number" },
+        "estimatedPriceUsd": { "type": "number" },
+        "mediaUrl": { "type": "string", "maxLength": 500 },
+        "mediaAttribution": { "type": "string", "maxLength": 160 },
+        "playbookId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "features": { "type": "array", "description": "Key hardware and software features (up to 12)" },
+        "notes": { "type": "string", "maxLength": 600 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "brandId", "brandName", "model", "sku", "category", "tier", "formFactor", "interfacesSummary", "portCount", "poeStandard", "poeBudgetWatts", "throughputGbps", "uplinkSpec", "wifiStandard", "channelWidthNotes", "maxClients", "coverageSqFt", "estimatedPriceUsd", "mediaUrl", "mediaAttribution", "playbookId", "notes", "published", "createdAt", "updatedAt"]
+    },
+    "ConfigPlaybook": {
+      "title": "ConfigPlaybook",
+      "description": "Ordered 5-phase optimum-performance configuration playbook for a device.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brandId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "cliDialect": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "phases": { "type": "array", "description": "Ordered configuration phases (max 8)" },
+        "defaultParams": { "type": "object", "description": "Default parameterizer values" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "deviceId", "brandId", "title", "cliDialect", "summary", "phases", "defaultParams", "published", "createdAt", "updatedAt"]
+    },
+    "Topology": {
+      "title": "Topology",
+      "description": "User-saved infrastructure sizing calculation, BOM selection, and deployment checklist.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "environment": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "inputs": { "type": "object" },
+        "summary": { "type": "object" },
+        "selectedBrandId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recommendedDeviceIds": { "type": "array", "description": "Up to 10 recommended device IDs" },
+        "checklistCompletedKeys": { "type": "array", "description": "Up to 40 completed checklist keys" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "environment", "inputs", "summary", "selectedBrandId", "recommendedDeviceIds", "checklistCompletedKeys", "notes", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated ICT engineer profile with isolated PII and protected RBAC role.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "role": { "type": "string", "enum": ["engineer", "admin"] },
+        "organization": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "organization", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin role assignment document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/brands/{brandId}": {
+      "schema": { "$ref": "#/entities/Brand" },
+      "description": "Published networking hardware brands catalog (public read, admin write)."
+    },
+    "/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/Device" },
+      "description": "Published networking devices across AP, Router, and Switch categories (public read, admin write)."
+    },
+    "/configPlaybooks/{playbookId}": {
+      "schema": { "$ref": "#/entities/ConfigPlaybook" },
+      "description": "Optimum-performance 5-phase configuration playbooks (public read, admin write)."
+    },
+    "/topologies/{topologyId}": {
+      "schema": { "$ref": "#/entities/Topology" },
+      "description": "User-owned saved infrastructure sizing topologies and checklists."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles with PII isolation (owner or admin read only)."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Locked collection (read/write denied); sole administrator access is enforced strictly via verified owner email."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "NetForge Config",
+  "description": "Multi-vendor network hardware configurator, optimum-performance CLI/GUI playbook parameterizer, and RF/PoE infrastructure sizing engine for ICT professionals and network engineers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

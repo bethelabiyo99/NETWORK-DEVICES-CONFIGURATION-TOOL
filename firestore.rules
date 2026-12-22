@@ -1,0 +1,336 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net — default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'bethelabiyo@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    function isSafeMediaUrl(val) {
+      return val is string &&
+        val.size() <= 500 &&
+        (val == '' || val.matches('^(/[a-zA-Z0-9._/\\-]+|https://.*)$'));
+    }
+
+    // 3. Entity Validation Blueprints (Anti-Update-Gap)
+    function isValidBrand(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'shortName', 'osFamily', 'managementModel', 'licensingModel',
+        'bestFitEnvironments', 'categories', 'supportTier', 'websiteUrl', 'summary',
+        'published', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'name', 'shortName', 'osFamily', 'managementModel', 'licensingModel',
+        'bestFitEnvironments', 'categories', 'supportTier', 'websiteUrl', 'summary',
+        'published', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isBoundedString(data.name, 2, 100) &&
+      isBoundedString(data.shortName, 2, 40) &&
+      isBoundedString(data.osFamily, 2, 120) &&
+      isBoundedString(data.managementModel, 2, 120) &&
+      isBoundedString(data.licensingModel, 2, 140) &&
+      isStringList(data.bestFitEnvironments, 10) &&
+      isStringList(data.categories, 5) &&
+      isBoundedString(data.supportTier, 2, 60) &&
+      isBoundedString(data.websiteUrl, 8, 200) &&
+      isBoundedString(data.summary, 5, 600) &&
+      data.published is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidDevice(data) {
+      return data.keys().hasAll([
+        'id', 'brandId', 'brandName', 'model', 'sku', 'category', 'tier', 'formFactor',
+        'interfacesSummary', 'portCount', 'poeStandard', 'poeBudgetWatts', 'throughputGbps',
+        'uplinkSpec', 'wifiStandard', 'channelWidthNotes', 'maxClients', 'coverageSqFt',
+        'estimatedPriceUsd', 'mediaUrl', 'mediaAttribution', 'playbookId', 'notes',
+        'published', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'brandId', 'brandName', 'model', 'sku', 'category', 'tier', 'formFactor',
+        'interfacesSummary', 'portCount', 'poeStandard', 'poeBudgetWatts', 'throughputGbps',
+        'uplinkSpec', 'wifiStandard', 'channelWidthNotes', 'maxClients', 'coverageSqFt',
+        'estimatedPriceUsd', 'mediaUrl', 'mediaAttribution', 'playbookId', 'features', 'notes',
+        'published', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.brandId) &&
+      isBoundedString(data.brandName, 2, 100) &&
+      isBoundedString(data.model, 2, 120) &&
+      isBoundedString(data.sku, 2, 80) &&
+      data.category in ['access-point', 'router', 'switch'] &&
+      data.tier in ['Branch', 'Campus', 'Enterprise', 'Industrial', 'ISP-Edge'] &&
+      isBoundedString(data.formFactor, 2, 80) &&
+      isBoundedString(data.interfacesSummary, 2, 200) &&
+      data.portCount is number && data.portCount >= 0 && data.portCount <= 512 &&
+      isBoundedString(data.poeStandard, 2, 60) &&
+      data.poeBudgetWatts is number && data.poeBudgetWatts >= 0 && data.poeBudgetWatts <= 10000 &&
+      data.throughputGbps is number && data.throughputGbps >= 0 && data.throughputGbps <= 10000 &&
+      isBoundedString(data.uplinkSpec, 2, 100) &&
+      isBoundedString(data.wifiStandard, 0, 80) &&
+      isBoundedString(data.channelWidthNotes, 0, 240) &&
+      data.maxClients is number && data.maxClients >= 0 && data.maxClients <= 100000 &&
+      data.coverageSqFt is number && data.coverageSqFt >= 0 && data.coverageSqFt <= 100000 &&
+      data.estimatedPriceUsd is number && data.estimatedPriceUsd >= 0 && data.estimatedPriceUsd <= 500000 &&
+      isSafeMediaUrl(data.mediaUrl) &&
+      isBoundedString(data.mediaAttribution, 0, 160) &&
+      isValidId(data.playbookId) &&
+      (!('features' in data) || isStringList(data.features, 12)) &&
+      isBoundedString(data.notes, 0, 600) &&
+      data.published is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPlaybook(data) {
+      return data.keys().hasAll([
+        'id', 'deviceId', 'brandId', 'title', 'cliDialect', 'summary',
+        'phases', 'defaultParams', 'published', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'deviceId', 'brandId', 'title', 'cliDialect', 'summary',
+        'phases', 'defaultParams', 'published', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.deviceId) &&
+      isValidId(data.brandId) &&
+      isBoundedString(data.title, 3, 140) &&
+      isBoundedString(data.cliDialect, 2, 80) &&
+      isBoundedString(data.summary, 5, 400) &&
+      data.phases is list && data.phases.size() >= 1 && data.phases.size() <= 8 && data.phases[0] is map &&
+      data.defaultParams is map &&
+      data.published is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTopology(data) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'name', 'environment', 'inputs', 'summary',
+        'selectedBrandId', 'recommendedDeviceIds', 'checklistCompletedKeys',
+        'notes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'ownerId', 'name', 'environment', 'inputs', 'summary',
+        'selectedBrandId', 'recommendedDeviceIds', 'checklistCompletedKeys',
+        'notes', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.ownerId) &&
+      isBoundedString(data.name, 2, 120) &&
+      isBoundedString(data.environment, 2, 60) &&
+      data.inputs is map &&
+      data.summary is map &&
+      isValidId(data.selectedBrandId) &&
+      isStringList(data.recommendedDeviceIds, 10) &&
+      isStringList(data.checklistCompletedKeys, 40) &&
+      isBoundedString(data.notes, 0, 1000) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'role', 'organization', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'role', 'organization', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      isBoundedString(data.displayName, 1, 120) &&
+      isBoundedString(data.email, 3, 200) &&
+      data.role in ['engineer', 'admin'] &&
+      isBoundedString(data.organization, 0, 120) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules (Auth -> Static Validation -> Relational Check)
+
+    // Published Hardware Brands Catalog
+    match /brands/{brandId} {
+      allow get: if isValidId(brandId) && (resource.data.published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(brandId) &&
+        isValidBrand(incoming()) &&
+        incoming().id == brandId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(brandId) &&
+        isValidBrand(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'shortName', 'osFamily', 'managementModel', 'licensingModel',
+          'bestFitEnvironments', 'categories', 'supportTier', 'websiteUrl', 'summary',
+          'published', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(brandId) && isAdmin();
+    }
+
+    // Published Hardware Devices Catalog
+    match /devices/{deviceId} {
+      allow get: if isValidId(deviceId) && (resource.data.published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(deviceId) &&
+        isValidDevice(incoming()) &&
+        incoming().id == deviceId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(deviceId) &&
+        isValidDevice(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandId', 'brandName', 'model', 'sku', 'category', 'tier', 'formFactor',
+          'interfacesSummary', 'portCount', 'poeStandard', 'poeBudgetWatts', 'throughputGbps',
+          'uplinkSpec', 'wifiStandard', 'channelWidthNotes', 'maxClients', 'coverageSqFt',
+          'estimatedPriceUsd', 'mediaUrl', 'mediaAttribution', 'playbookId', 'features', 'notes',
+          'published', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(deviceId) && isAdmin();
+    }
+
+    // Published Configuration Playbooks Catalog
+    match /configPlaybooks/{playbookId} {
+      allow get: if isValidId(playbookId) && (resource.data.published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(playbookId) &&
+        isValidPlaybook(incoming()) &&
+        incoming().id == playbookId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(playbookId) &&
+        isValidPlaybook(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'deviceId', 'brandId', 'title', 'cliDialect', 'summary',
+          'phases', 'defaultParams', 'published', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(playbookId) && isAdmin();
+    }
+
+    // Authenticated Engineer Saved Topologies & Checklists
+    match /topologies/{topologyId} {
+      allow get: if isValidId(topologyId) && isSignedIn() &&
+        (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(topologyId) &&
+        isValidTopology(incoming()) &&
+        incoming().id == topologyId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(topologyId) &&
+        isValidTopology(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'environment', 'inputs', 'summary', 'selectedBrandId',
+          'recommendedDeviceIds', 'checklistCompletedKeys', 'notes', 'updatedAt'
+        ]) && (
+          existing().ownerId == request.auth.uid || isAdmin()
+        );
+      allow delete: if isVerifiedUser() && isValidId(topologyId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // User Profiles (Strict PII Isolation — owner or admin read only, no blanket list)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().uid == userId &&
+        (incoming().role == 'engineer' || isAdmin()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'organization', 'updatedAt'
+            ])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'email', 'role', 'organization', 'updatedAt'
+          ]))
+        );
+      allow delete: if isVerifiedUser() && isValidId(userId) && isAdmin();
+    }
+
+    // Secondary Admin Collection Disabled — sole verified owner email enforced via isAdmin()
+    match /admins/{adminId} {
+      allow read, write: if false;
+    }
+  }
+}
