@@ -16,6 +16,7 @@ import {
 } from './sizingEngine';
 import { SEED_BRANDS, SEED_DEVICES, SEED_PLAYBOOKS } from '../data/seedCatalog';
 import { isAllowedMediaUrl, isSoleAdminAccount, SOLE_ADMIN_EMAIL } from './security';
+import { resolveFirebaseConfig } from './firebaseConfig';
 
 test('cidrToSubnetInfo derives accurate mask and wildcard for /24 and /22', () => {
   const s24 = cidrToSubnetInfo('10.99.0.0/24');
@@ -220,4 +221,31 @@ test('isAllowedMediaUrl permits local assets and HTTPS while rejecting unsafe UR
   assert.equal(isAllowedMediaUrl('data:text/html,<script>alert(1)</script>'), false);
   assert.equal(isAllowedMediaUrl('http://insecure.example.com/ap.png'), false);
   assert.equal(isAllowedMediaUrl('//evil.example.com/ap.png'), false);
+});
+
+test('resolveFirebaseConfig prioritizes VITE_FIREBASE_* env vars and falls back to local config', () => {
+  const fromEnv = resolveFirebaseConfig(
+    {
+      VITE_FIREBASE_API_KEY: 'test-env-key',
+      VITE_FIREBASE_PROJECT_ID: 'env-project',
+      VITE_FIREBASE_DATABASE_ID: 'env-db',
+    },
+    {
+      apiKey: 'local-key',
+      projectId: 'local-project',
+      firestoreDatabaseId: 'local-db',
+      authDomain: 'local-project.firebaseapp.com',
+    },
+  );
+  assert.equal(fromEnv.apiKey, 'test-env-key');
+  assert.equal(fromEnv.projectId, 'env-project');
+  assert.equal(fromEnv.firestoreDatabaseId, 'env-db');
+  assert.equal(fromEnv.authDomain, 'local-project.firebaseapp.com');
+
+  // Placeholder values from .env.example should fall back to local config
+  const ignoringPlaceholder = resolveFirebaseConfig(
+    { VITE_FIREBASE_API_KEY: 'MY_FIREBASE_API_KEY' },
+    { apiKey: 'local-key', projectId: 'local-project' },
+  );
+  assert.equal(ignoringPlaceholder.apiKey, 'local-key');
 });

@@ -18,13 +18,25 @@ import {
   setDoc,
   serverTimestamp,
 } from 'firebase/firestore';
-import firebaseConfig from '../firebase-applet-config.json';
 import { isSoleAdminAccount, SOLE_ADMIN_EMAIL } from './utils/security';
+import {
+  resolveFirebaseConfig,
+  type FirebaseAppletConfig,
+} from './utils/firebaseConfig';
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = SOLE_ADMIN_EMAIL;
 
+const localConfigModules = import.meta.glob('../firebase-applet-config.json', {
+  eager: true,
+}) as Record<string, { default?: Partial<FirebaseAppletConfig> }>;
+
+const localFirebaseConfig = Object.values(localConfigModules)[0]?.default ?? null;
+const firebaseConfig = resolveFirebaseConfig(import.meta.env, localFirebaseConfig);
+
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = firebaseConfig.firestoreDatabaseId
+  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+  : getFirestore(app);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
